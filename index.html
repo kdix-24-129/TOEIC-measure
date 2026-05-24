@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOEIC英単語マスターアプリ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .custom-shadow { box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.1), 0 8px 10px -6px rgba(59, 130, 246, 0.1); }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen pb-12">
+
+    <header class="bg-blue-600 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                <i class="fa-solid fa-book-open"></i> TOEIC Quiz
+            </h1>
+            <div id="header-actions" class="hidden">
+                <button onclick="confirmExit()" class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition duration-200 flex items-center gap-1 shadow-sm border border-blue-500">
+                    <i class="fa-solid fa-arrow-left"></i> 中断して戻る
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-6">
+        
+        <section id="home-view" class="block fade-in">
+            <div class="bg-white p-6 rounded-2xl custom-shadow mb-8 border border-blue-50">
+                <h2 class="text-lg font-bold text-slate-900 mb-2">学習進捗</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-center mt-4">
+                    <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-100">
+                        <p class="text-xs text-slate-500 font-medium">総単語数</p>
+                        <p id="total-words-count" class="text-2xl font-black text-blue-600">75</p>
+                    </div>
+                    <div class="bg-red-50/70 p-3 rounded-xl border border-red-100">
+                        <p class="text-xs text-slate-500 font-medium">現在の総苦手語数</p>
+                        <p id="total-weak-count" class="text-2xl font-black text-red-500">0</p>
+                    </div>
+                    <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100 col-span-2 sm:col-span-1">
+                        <p class="text-xs text-slate-500 font-medium">マスター済みセクション</p>
+                        <p id="total-mastered-sections" class="text-2xl font-black text-emerald-600">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-layer-group text-blue-500"></i> セクションを選択
+            </h3>
+            
+            <div id="sections-container" class="grid gap-4 sm:grid-cols-2">
+                </div>
+        </section>
+
+        <section id="quiz-view" class="hidden fade-in">
+            <div class="w-full bg-slate-200 h-2.5 rounded-full mb-6 overflow-hidden">
+                <div id="quiz-progress" class="bg-blue-500 h-2.5 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="flex justify-between items-center mb-6">
+                <span id="quiz-title" class="text-sm font-bold bg-blue-100 text-blue-800 px-3 py-1 rounded-full border border-blue-200">Section 1</span>
+                <span id="quiz-counter" class="text-sm font-semibold text-slate-500">1 / 10 問目</span>
+            </div>
+
+            <div class="bg-white rounded-2xl custom-shadow border border-slate-100 p-6 md:p-8 mb-6">
+                
+                <div class="mb-4">
+                    <span class="text-xs font-bold uppercase tracking-wider text-blue-500 block mb-2"><i class="fa-solid fa-quote-left mr-1"></i> フレーズ</span>
+                    <div class="text-xl md:text-2xl font-medium text-slate-800 leading-relaxed bg-slate-50 p-5 rounded-xl border border-slate-200">
+                        <p id="quiz-phrase" class="mb-4 tracking-wide text-center">---</p>
+                        <div class="w-full h-px bg-slate-200 mb-4"></div>
+                        <p id="quiz-example" class="text-lg md:text-xl text-slate-600">---</p>
+                    </div>
+                </div>
+
+                <div class="text-center mt-6 mb-8">
+                    <span class="text-3xl font-black text-slate-300 tracking-widest">(____)</span>
+                    <p class="text-xs text-slate-400 font-medium mt-2">↑ 上の赤字部分の「日本語訳」を思い浮かべてください</p>
+                </div>
+
+                <div id="quiz-answer-section" class="hidden border-t-2 border-slate-100 pt-6 fade-in">
+                    
+                    <div class="mb-6 text-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 block mb-1">正解の日本語訳</span>
+                        <h4 id="quiz-correct-meaning" class="text-2xl md:text-3xl font-black text-emerald-600 tracking-wide">ーーー</h4>
+                    </div>
+
+                    <div class="bg-emerald-50 text-emerald-900 p-4 rounded-xl border border-emerald-100 mb-6">
+                        <span class="text-xs font-bold text-emerald-700 block mb-1"><i class="fa-solid fa-language mr-1"></i> フレーズ訳</span>
+                        <p id="quiz-phrase-translation" class="text-base font-bold leading-relaxed mb-4"></p>
+                        
+                        <span class="text-xs font-bold text-emerald-700 block mb-1"><i class="fa-solid fa-book mr-1"></i> 例文訳</span>
+                        <p id="quiz-example-translation" class="text-sm font-medium leading-relaxed"></p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="speakText(true)" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white px-4 py-3 rounded-xl text-sm font-bold flex justify-center items-center gap-2 transition duration-150 cursor-pointer shadow-sm">
+                            <i class="fa-solid fa-volume-high"></i> 例文全体を聴く
+                        </button>
+                        <button onclick="speakText(false)" class="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-4 py-3 rounded-xl text-sm font-bold flex justify-center items-center gap-2 transition duration-150 cursor-pointer">
+                            <i class="fa-solid fa-volume-low"></i> 単語のみを聴く
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="quiz-action-before" class="block">
+                <button onclick="revealAnswer()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition duration-200 cursor-pointer flex justify-center items-center gap-2 text-lg border-b-4 border-blue-800 active:border-b-0 active:translate-y-1">
+                    <i class="fa-solid fa-eye"></i> 答えを見る
+                </button>
+            </div>
+
+            <div id="quiz-action-after" class="hidden grid grid-cols-2 gap-4">
+                <button onclick="submitJudgment(false)" class="bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-xl shadow-md transition duration-200 cursor-pointer flex justify-center items-center gap-2 text-lg border-b-4 border-red-700 active:border-b-0 active:translate-y-1">
+                    <i class="fa-solid fa-xmark text-xl"></i> ✕ 違った
+                </button>
+                <button onclick="submitJudgment(true)" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-4 rounded-xl shadow-md transition duration-200 cursor-pointer flex justify-center items-center gap-2 text-lg border-b-4 border-emerald-700 active:border-b-0 active:translate-y-1">
+                    <i class="fa-solid fa-check text-xl"></i> ◯ 合ってた
+                </button>
+            </div>
+        </section>
+
+        <section id="result-view" class="hidden fade-in text-center py-8">
+            <div class="max-w-md mx-auto bg-white rounded-2xl custom-shadow border border-slate-100 p-8">
+                <div class="w-20 h-20 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl">
+                    <i class="fa-solid fa-ranking-star"></i>
+                </div>
+                <h2 class="text-2xl font-black text-slate-900 mb-2">セクション完了！</h2>
+                <p id="result-meta" class="text-sm font-medium text-slate-500 mb-6 border-b border-slate-100 pb-4">Section 1</p>
+                
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-8 flex justify-around">
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 block mb-1">正解した単語</span>
+                        <span id="result-correct" class="text-3xl font-black text-emerald-600">0</span>
+                    </div>
+                    <div class="border-r-2 border-slate-200"></div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 block mb-1">間違えた単語</span>
+                        <span id="result-wrong" class="text-3xl font-black text-red-500">0</span>
+                    </div>
+                </div>
+
+                <button onclick="backToHome()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md transition duration-200 cursor-pointer border-b-4 border-blue-800 active:border-b-0 active:translate-y-1">
+                    ホーム画面に戻る
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // 完全な単語データ（全75単語・赤字置換用の targetMatch を内包）
+        const wordData = [
+            { id: 1, section: 1, word: "Revenue", meaning: "収益、売上高", phrase: "boost annual revenue", phrase_translation: "年間収益を押し上げる", example: "The company's quarterly revenue exceeded all expectations.", example_translation: "その会社の四半期収益はすべての予想を上回った。", targetMatch: "revenue" },
+            { id: 2, section: 1, word: "vicious cycle", meaning: "悪循環", phrase: "break the vicious cycle", phrase_translation: "悪循環を断ち切る", example: "High stress leads to poor sleep, creating a vicious cycle.", example_translation: "強いストレスは睡眠不足を招き、悪循環を生み出す。", targetMatch: "vicious cycle" },
+            { id: 3, section: 1, word: "Disparity", meaning: "格差、不一致", phrase: "economic disparity", phrase_translation: "経済的格差", example: "There is a huge disparity between the two financial reports.", example_translation: "2つの財務報告書の間には大きな隔たりがある。", targetMatch: "disparity" },
+            { id: 4, section: 1, word: "Worthwhile", meaning: "価値のある、やりがいのある", phrase: "a worthwhile project", phrase_translation: "やる価値のあるプロジェクト", example: "It is worthwhile to double-check the figures before submission.", example_translation: "提出前に数字を再確認することは価値がある。", targetMatch: "worthwhile" },
+            { id: 5, section: 1, word: "Rural", meaning: "田舎の、地方の", phrase: "a rural community", phrase_translation: "地方の共同体、田舎の地域", example: "The government plans to improve public transport in rural areas.", example_translation: "政府は地方の公共交通機関を改善することを計画している。", targetMatch: "rural" },
+            { id: 6, section: 1, word: "Thoroughly", meaning: "徹底的に、完全に", phrase: "thoroughly investigate the issue", phrase_translation: "問題を徹底的に調査する", example: "Please review the contract thoroughly before signing it.", example_translation: "署名する前に契約書を完全に確認してください。", targetMatch: "thoroughly" },
+            { id: 7, section: 1, word: "Burglary", meaning: "泥棒、空き巣", phrase: "commit a burglary", phrase_translation: "空き巣を働く", example: "The security system was installed to prevent burglaries.", example_translation: "空き巣を防ぐためにセキュリティシステムが設置された。", targetMatch: "burglary|burglaries" },
+            { id: 8, section: 1, word: "There is no point -ing", meaning: "〜するのは無駄である", phrase: "There is no point arguing about it.", phrase_translation: "それについて議論しても無駄だ。", example: "There is no point waiting for the bus, let’s take a taxi.", example_translation: "バスを待っても無駄だから、タクシーに乗ろう。", targetMatch: "There is no point" },
+            { id: 9, section: 1, word: "cause", meaning: "大義、目的、原因", phrase: "support a good cause", phrase_translation: "慈善目的[大義]を支援する", example: "The heavy rain was the primary cause of the shipping delay.", example_translation: "大雨が出荷遅延の主な原因だった。", targetMatch: "cause" },
+            { id: 10, section: 1, word: "extension", meaning: "内線、延長", phrase: "reach someone at extension 204", phrase_translation: "内線204番で（人に）連絡がつく", example: "We requested a one-week extension on the project deadline.", example_translation: "私たちはプロジェクトの締め切りについて1週間の延長を要請した。", targetMatch: "extension" },
+
+            { id: 11, section: 2, word: "Or", meaning: "すなわち、言い換えれば", phrase: "the deep ocean, or the abyss", phrase_translation: "深海、すなわちアビス", example: "Is the meeting scheduled for Tuesday or Wednesday?", example_translation: "会議は火曜日ですか、それとも水曜日ですか？", targetMatch: "or" },
+            { id: 12, section: 2, word: "Reach for", meaning: "〜に手を伸ばす", phrase: "reach for a product on the shelf", phrase_translation: "棚の製品に手を伸ばす", example: "Leaders should always reach for higher standards of quality.", example_translation: "指導者は常に、より高い品質基準を目指すべきだ[手を伸ばすべきだ]。", targetMatch: "reach for" },
+            { id: 13, section: 2, word: "post", meaning: "〜（掲示物）を貼る、投稿する", phrase: "post a notice on the board", phrase_translation: "掲示板に通知を貼る", example: "The HR department will post the job opening online tomorrow.", example_translation: "人事部は明日、求人情報をネットに掲載する予定だ。", targetMatch: "post" },
+            { id: 14, section: 2, word: "wooded", meaning: "樹木が生い茂る", phrase: "a heavily wooded area", phrase_translation: "木々がうっそうと生い茂るエリア", example: "A narrow path winds through the wooded hills behind the office.", example_translation: "オフィスの裏にある木々の生い茂る丘を細い道がうねっている。", targetMatch: "wooded" },
+            { id: 15, section: 2, word: "stacked", meaning: "〜が積み上げられている", phrase: "boxes stacked in the hallway", phrase_translation: "廊下に積み上げられた箱", example: "The inventory was neatly stacked on the warehouse shelves.", example_translation: "在庫は倉庫の棚に整然と積み重ねられていた。", targetMatch: "stacked" },
+            { id: 16, section: 2, word: "clearing", meaning: "空き地、林間空地", phrase: "gather in a forest clearing", phrase_translation: "森の空き地に集まる", example: "The builders chose a natural clearing to set up the camp.", example_translation: "建設業者たちはキャンプを設営するために自然の空き地を選んだ。", targetMatch: "clearing" },
+            { id: 17, section: 2, word: "untangle", meaning: "〜のもつれをほどく、解決する", phrase: "untangle the cables", phrase_translation: "ケーブルのもつれをほどく", example: "It took hours for the lawyer to untangle the legal problem.", example_translation: "弁護士がその法律問題を解決する[紐解く]のに数時間かかった。", targetMatch: "untangle" },
+            { id: 18, section: 2, word: "lean against", meaning: "〜にもたれる", phrase: "lean against the wall", phrase_translation: "壁にもたれかかる", example: "Do not lean heavy equipment against the glass partition.", example_translation: "ガラスの仕切りに重い機材をもたせ掛けないでください。", targetMatch: "lean against" },
+            { id: 19, section: 2, word: "plenty of / a number of", meaning: "たくさんの〜", phrase: "plenty of time to prepare", phrase_translation: "準備するための十分な時間", example: "There are a number of parking spaces available behind the building.", example_translation: "建物の裏にはたくさんの駐車スペースがあります。", targetMatch: "plenty of|a number of" },
+            { id: 20, section: 2, word: "storage closet", meaning: "保管庫、収納クローゼット", phrase: "keep supplies in the storage closet", phrase_translation: "備品を保管庫に入れておく", example: "The key to the storage closet is kept at the front desk.", example_translation: "保管庫の鍵はフロントで預かっています。", targetMatch: "storage closet" },
+
+            { id: 21, section: 3, word: "extension cord", meaning: "延長コード", phrase: "plug into an extension cord", phrase_translation: "延長コードにプラグを差し込む", example: "We need a longer extension cord to reach the projector.", example_translation: "プロジェクターまで届かせるために、もっと長い延長コードが必要です。", targetMatch: "extension cord" },
+            { id: 22, section: 3, word: "suite", meaning: "室、室番号、続き部屋", phrase: "visit the executive suite", phrase_translation: "役員室を訪れる", example: "Our office is located in Suite 502 on the fifth floor.", example_translation: "当社のオフィスは5階の502号室にあります。", targetMatch: "Suite" },
+            { id: 23, section: 3, word: "not until tomorrow", meaning: "明日になってから", phrase: "The results won't be ready until tomorrow.", phrase_translation: "結果が出るのは明日になってからです。", example: "I cannot confirm the flight details until tomorrow.", example_translation: "明日にならないとフライトの詳細を確認できません。", targetMatch: "until tomorrow" },
+            { id: 24, section: 3, word: "Would you recommend -?", meaning: "〜をおすすめしますか？", phrase: "Would you recommend this restaurant?", phrase_translation: "このレストランを勧めますか？", example: "Which laptop model would you recommend for video editing?", example_translation: "動画編集用にはどのノートPCのモデルを勧めますか？", targetMatch: "Would you recommend" },
+            { id: 25, section: 3, word: "board of directors", meaning: "理事会、取締役会", phrase: "present a plan to the board of directors", phrase_translation: "取締役会に計画を提示する", example: "The board of directors approved the merger last night.", example_translation: "取締役会は昨夜、合併を承認した。", targetMatch: "board of directors" },
+            { id: 26, section: 3, word: "news", meaning: "ニュース ※発音はニューズ", phrase: "broadcast the breaking news", phrase_translation: "ニュース速報を放送する", example: "No news is good news when waiting for the test results.", example_translation: "テストの結果を待つ間は、便りがないのは良い便り[無事な証拠]だ。", targetMatch: "news" },
+            { id: 27, section: 3, word: "fund-raising", meaning: "資金調達、チャリティ", phrase: "organize a fund-raising event", phrase_translation: "資金調達イベントを主催する", example: "The museum relies on fund-raising to maintain its collection.", example_translation: "その美術館はコレクションを維持するために資金調達に頼っている。", targetMatch: "fund-raising" },
+            { id: 28, section: 3, word: "finance", meaning: "財務、融資、〜に資金を調達する", phrase: "corporate finance department", phrase_translation: "企業の財務部門", example: "The bank agreed to finance the construction of the new factory.", example_translation: "銀行は新工場の建設に資金を融資することに同意した。", targetMatch: "finance" },
+            { id: 29, section: 3, word: "admission", meaning: "入場料、入場", phrase: "free admission for students", phrase_translation: "学生は入場無料", example: "Gaining admission to the conference requires a valid pass.", example_translation: "会議への入場には有効なパスが必要です。", targetMatch: "admission" },
+            { id: 30, section: 3, word: "I can -", meaning: "私が〜しましょうか、〜できます", phrase: "I can check the schedule for you.", phrase_translation: "私が代わりにスケジュールを確認しましょうか。", example: "You can contact me anytime if you have any questions.", example_translation: "質問があればいつでも連絡してくれて構いません。", targetMatch: "I can|You can" },
+
+            { id: 31, section: 4, word: "line of", meaning: "（製品の）シリーズ、〜の列", phrase: "launch a new line of cosmetics", phrase_translation: "新しい化粧品シリーズを発売する", example: "We waited in a long line of cars at the border.", example_translation: "私たちは国境で車の長い列に並んで待った。", targetMatch: "line of" },
+            { id: 32, section: 4, word: "interview for", meaning: "〜の面接を受ける", phrase: "interview for a marketing position", phrase_translation: "マーケティング職の面接を受ける", example: "She has been invited to interview for the manager role next week.", example_translation: "彼女は来週、マネージャー職の面接に呼ばれている。", targetMatch: "interview for" },
+            { id: 33, section: 4, word: "power", meaning: "電動の、電力、〜に動力を供給する", phrase: "operate power tools", phrase_translation: "電動工具を操作する", example: "Solar panels are used to power the entire office building.", example_translation: "オフィスビル全体の電力を賄うためにソーラーパネルが使われている。", targetMatch: "power" },
+            { id: 34, section: 4, word: "sale", meaning: "販売、特売、売上高", phrase: "items available for sale", phrase_translation: "販売可能な商品", example: "The summer sale attracts a large number of customers every year.", example_translation: "その夏季特売には毎年多くの顧客が集まる。", targetMatch: "sale" },
+            { id: 35, section: 4, word: "referral", meaning: "紹介、照会", phrase: "obtain a medical referral", phrase_translation: "医師からの紹介状を得る", example: "Most of our new clients come to us through word-of-mouth referrals.", example_translation: "当社の新規顧客のほとんどは、口コミの紹介経由で来られます。", targetMatch: "referral|referrals" },
+            { id: 36, section: 4, word: "get behind schedule", meaning: "予定より遅れる", phrase: "The construction work got behind schedule.", phrase_translation: "建設工事は予定より遅れた。", example: "If we miss this deadline, the whole project will get behind schedule.", example_translation: "この締め切りを逃すと、プロジェクト全体が予定より遅れてしまう。", targetMatch: "got behind schedule|get behind schedule" },
+            { id: 37, section: 4, word: "laundromat", meaning: "コインランドリー", phrase: "wash blankets at a laundromat", phrase_translation: "コインランドリーで毛布を洗う", example: "There is a 24-hour laundromat just around the corner from the station.", example_translation: "駅の角を曲がったところに24時間営業のコインランドリーがある。", targetMatch: "laundromat" },
+            { id: 38, section: 4, word: "procedure", meaning: "手順、手続き", phrase: "follow the standard safety procedure", phrase_translation: "標準的な安全手順に従う", example: "The registration procedure for the seminar is very simple.", example_translation: "そのセミナーの登録手続きは非常に簡単だ。", targetMatch: "procedure" },
+            { id: 39, section: 4, word: "shareholder meeting", meaning: "株主総会", phrase: "attend the annual shareholder meeting", phrase_translation: "年次株主総会に出席する", example: "The CEO addressed the financial loss during the shareholder meeting.", example_translation: "最高経営責任者は株主総会の中で財務損失について説明した。", targetMatch: "shareholder meeting" },
+            { id: 40, section: 4, word: "Would you like me to -?", meaning: "〜しましょうか？", phrase: "Would you like me to make a copy?", phrase_translation: "コピーを取りましょうか？", example: "Would you like me to pick you up from the airport tomorrow?", example_translation: "明日、空港まで車で迎えに行きましょうか？", targetMatch: "Would you like me to" },
+
+            { id: 41, section: 5, word: "go out to", meaning: "〜へ送られる、出かける", phrase: "The invitations went out to all clients.", phrase_translation: "招待状がすべての顧客に向けて送られた。", example: "Let's go out to a nice restaurant to celebrate your promotion.", example_translation: "あなたの昇進を祝うために素敵なレストランへ出かけよう。", targetMatch: "went out to|go out to" },
+            { id: 42, section: 5, word: "point of contact", meaning: "連絡窓口", phrase: "serve as the primary point of contact", phrase_translation: "主要な連絡窓口として機能する", example: "Please update the list with the name of the new point of contact.", example_translation: "新しい連絡窓口の名前でリストを更新してください。", targetMatch: "point of contact" },
+            { id: 43, section: 5, word: "go through", meaning: "（過程・試練）を経験する、踏む、通過する", phrase: "go through the approval process", phrase_translation: "承認プロセスを踏む", example: "You need to go through security before entering the lounge.", example_translation: "ラウンジに入る前に手荷物検査を通過する必要がある。", targetMatch: "go through" },
+            { id: 44, section: 5, word: "symptom", meaning: "症状、兆候", phrase: "mild flu symptoms", phrase_translation: "軽いインフルエンザの症状", example: "The decline in sales is a clear symptom of a changing market.", example_translation: "売上の減少は、市場の変化を示す明確な兆候だ。", targetMatch: "symptom|symptoms" },
+            { id: 45, section: 5, word: "so far", meaning: "今までのところ", phrase: "Everything is going well so far.", phrase_translation: "今までのところ、すべて順調です。", example: "So far, we have received over fifty applications for the job.", example_translation: "今までのところ、その求人に50件以上の応募が届いている。", targetMatch: "so far|So far" },
+            { id: 46, section: 5, word: "anyhow", meaning: "さておき、とにかく", phrase: "It's raining, but I have to go anyhow.", phrase_translation: "雨だけど、とにかく行かなきゃ。", example: "Anyhow, let's get back to the main topic of our meeting.", example_translation: "さておき、会議の本題に戻りましょう。", targetMatch: "anyhow|Anyhow" },
+            { id: 47, section: 5, word: "lumber", meaning: "木材", phrase: "a shipment of lumber", phrase_translation: "木材の出荷品", example: "The local furniture factory sources its lumber from sustainable forests.", example_translation: "地元の家具工場は、持続可能な森林から木材を調達している。", targetMatch: "lumber" },
+            { id: 48, section: 5, word: "reassure", meaning: "〜を安心させる", phrase: "reassure anxious customers", phrase_translation: "不安そうな顧客を安心させる", example: "The manager tried to reassure the team that the budget was secure.", example_translation: "マネージャーは予算が確保されていることをチームに伝えて安心させようとした。", targetMatch: "reassure" },
+            { id: 49, section: 5, word: "brand new", meaning: "真新しい、新品の", phrase: "purchase a brand new car", phrase_translation: "新品の車を購入する", example: "The company moved into a brand new headquarters building downtown.", example_translation: "その会社は中心街にある真新しい本社ビルに移転した。", targetMatch: "brand new" },
+            { id: 50, section: 5, word: "dine", meaning: "食事をする", phrase: "dine with business partners", phrase_translation: "ビジネスパートナーと食事をする", example: "Guests can dine on the outdoor terrace while enjoying the view.", example_translation: "宿泊客は景色を楽しみながら屋外テラスで食事をすることができる。", targetMatch: "dine" },
+
+            { id: 51, section: 6, word: "reward program", meaning: "報奨制度、ポイントプログラム", phrase: "join the loyalty reward program", phrase_translation: "常連客向けの報奨プログラムに入会する", example: "Our reward program offers exclusive discounts to frequent flyers.", example_translation: "当社のポイントプログラムは、頻繁に飛行機を利用する乗客に限定割引を提供しています。", targetMatch: "reward program" },
+            { id: 52, section: 6, word: "Accounting firm", meaning: "会計事務所", phrase: "work for a major accounting firm", phrase_translation: "大手の会計事務所で働く", example: "We hired an independent accounting firm to audit our finances.", example_translation: "私たちは財務監査を行うために、外部の会計事務所を雇った。", targetMatch: "accounting firm" },
+            { id: 53, section: 6, word: "investigate", meaning: "〜を詳しく調査する", phrase: "investigate the cause of the error", phrase_translation: "エラーの原因を詳しく調査する", example: "A special committee was formed to investigate the data breach.", example_translation: "データ漏洩を調査するために特別委員会が結成された。", targetMatch: "investigate" },
+            { id: 54, section: 6, word: "invoice", meaning: "請求書", phrase: "issue an invoice for the services", phrase_translation: "サービスの請求書を発行する", example: "Please review the invoice to ensure the total amount is correct.", example_translation: "合計金額が正しいか確認するために、請求書を見直してください。", targetMatch: "invoice" },
+            { id: 55, section: 6, word: "statement", meaning: "明細書、声明", phrase: "monthly bank statement", phrase_translation: "毎月の銀行口座明細書", example: "The company issued an official statement regarding the product recall.", example_translation: "その会社は製品回収に関する公式声明を発表した。", targetMatch: "statement" },
+            { id: 56, section: 6, word: "though", meaning: "でも、〜だけれども[副詞・接続詞]", phrase: "The food was good, expensive though.", phrase_translation: "料理は美味しかった。高かったけどね。", example: "Though he was tired, he finished compiling the financial report.", example_translation: "彼は疲れていたが、財務報告書をまとめる作業を終わらせた。", targetMatch: "though|Though" },
+            { id: 57, section: 6, word: "look into", meaning: "〜を調べる、検討する", phrase: "look into alternative solutions", phrase_translation: "代替案を検討する", example: "The IT department is looking into why the server went down.", example_translation: "IT部門はなぜサーバーがダウンしたのかを調べている。", targetMatch: "look into|looking into" },
+            { id: 58, section: 6, word: "arrange", meaning: "〜を取り決める、手配する、配置する", phrase: "arrange a meeting time", phrase_translation: "会議の時間を設定する[取り決める]", example: "She arranged the flowers beautifully on the reception desk.", example_translation: "彼女は受付の机の上に花をきれいに配置した。", targetMatch: "arrange|arranged" },
+            { id: 59, section: 6, word: "get in one's way", meaning: "〜の邪魔になる", phrase: "Don't let personal feelings get in your way.", phrase_translation: "私情を仕事の邪魔にさせてはいけない。", example: "Move that box because it is getting in the way of the door.", example_translation: "あの箱はドアの邪魔になっているから移動させてください。", targetMatch: "get in your way|getting in the way" },
+            { id: 60, section: 6, word: "retreat", meaning: "社員研修会、避難所", phrase: "attend an annual staff retreat", phrase_translation: "年に一度の社員研修会に出席する", example: "The mountain cabin served as a perfect retreat from the busy city.", example_translation: "その山小屋は、忙しい都会から離れるための完璧な隠れ家だった。", targetMatch: "retreat" },
+
+            { id: 61, section: 7, word: "directory", meaning: "建物案内板、名簿", phrase: "check the building directory", phrase_translation: "建物の案内板を確認する", example: "You can find the employee's email address in the corporate directory.", example_translation: "社内名簿でその従業員のメールアドレスを見つけることができます。", targetMatch: "directory" },
+            { id: 62, section: 7, word: "apartment", meaning: "アパートの一室、マンション", phrase: "rent a two-bedroom apartment", phrase_translation: "2LDKのアパートの一室を借りる", example: "The old building was converted into modern luxury apartments.", example_translation: "その古い建物は、近代的な高級マンションへと改装された。", targetMatch: "apartment|apartments" },
+            { id: 63, section: 7, word: "would like to have something done", meaning: "〜を（他人に）してもらいたい", phrase: "I would like to have this dress cleaned.", phrase_translation: "このドレスをクリーニングしてもらいたい。", example: "We would like to have the office repainted over the weekend.", example_translation: "私たちは週末の間にオフィスを塗り替えてもらいたいと考えています。", targetMatch: "would like to have" },
+            { id: 64, section: 7, word: "bill", meaning: "請求書、紙幣、〜に請求する", phrase: "pay the electricity bill", phrase_translation: "電気代の請求書を支払う", example: "The bartender handed him change in ten-dollar bills.", example_translation: "バーテンダーは彼に10ドル紙幣でお釣りを渡した。", targetMatch: "bill|bills" },
+            { id: 65, section: 7, word: "do with", meaning: "〜を処理する、扱う", phrase: "What did you do with the files?", phrase_translation: "あのファイルをどう処理しましたか？", example: "I don't know what to do with all these leftover materials.", example_translation: "これらすべての残った資材をどう扱えばいいのかわからない。", targetMatch: "do with" },
+            { id: 66, section: 7, word: "special", meaning: "（名詞）おすすめ料理、特別セール", phrase: "order tonight's seafood special", phrase_translation: "今夜のおすすめシーフード料理を注文する", example: "The store is running a weekend special on all electronic items.", example_translation: "その店は週末、すべての電子機器を対象とした特別セールを行っている。", targetMatch: "special" },
+            { id: 67, section: 7, word: "take care of", meaning: "〜を担当する、処理する、世話をする", phrase: "take care of the travel arrangements", phrase_translation: "旅行の手配を担当する", example: "Don't worry about the cooking; I will take care of it tonight.", example_translation: "料理のことは心配しないで。今夜は私が引き受けるから。", targetMatch: "take care of" },
+            { id: 68, section: 7, word: "by the way", meaning: "ところで", phrase: "By the way, did you call him?", phrase_translation: "ところで、彼に電話しましたか？", example: "By the way, the location of tomorrow's seminar has been changed.", example_translation: "ところで、明日のセミナーの場所が変更になりました。", targetMatch: "By the way" },
+            { id: 69, section: 7, word: "landscape", meaning: "造園する、景色", phrase: "landscape the office courtyard", phrase_translation: "オフィスの庭を造園する", example: "The hotel offers a beautiful landscape of the surrounding mountains.", example_translation: "そのホテルからは、周囲の山々の美しい景色を眺めることができる。", targetMatch: "landscape" },
+            { id: 70, section: 7, word: "give someone a price", meaning: "見積もりを出す", phrase: "Can you give us a price for this work?", phrase_translation: "この作業の見積もりを出していただけますか？", example: "The contractor gave me a price that was much lower than expected.", example_translation: "請負業者は予想よりもはるかに低い価格を提示してくれた。", targetMatch: "give us a price|gave me a price" },
+
+            { id: 71, section: 8, word: "flour", meaning: "小麦粉", phrase: "a bag of wheat flour", phrase_translation: "小麦粉一袋", example: "Sift the flour before mixing it with the other ingredients.", example_translation: "他の材料と混ぜる前に、小麦粉をふるいにかけてください。", targetMatch: "flour" },
+            { id: 72, section: 8, word: "compensate", meaning: "補填する、補償する", phrase: "compensate for the financial loss", phrase_translation: "金銭的損失を補填する", example: "The airline compensated the passengers for the delayed flight.", example_translation: "航空会社はフライトの遅延に対して乗客に補償を行った。", targetMatch: "compensate|compensated" },
+            { id: 73, section: 8, word: "distributor", meaning: "流通業者、販売代理店", phrase: "an authorized regional distributor", phrase_translation: "公認の地域販売代理店", example: "We are looking for a new distributor to expand our product reach.", example_translation: "私たちは製品の販路を拡大するために、新しい流通業者を探しています。", targetMatch: "distributor" },
+            { id: 74, section: 8, word: "interview", meaning: "面接を行う、（名詞）面接", phrase: "interview potential candidates", phrase_translation: "潜在的な候補者の面接を行う", example: "The journalist managed to secure an exclusive interview with the CEO.", example_translation: "そのジャーナリストは、CEOとの独占インタビューを何とか取り付けることができた。", targetMatch: "interview" },
+            { id: 75, section: 8, word: "tutorial", meaning: "指導、チュートリアル、個別指導", phrase: "follow an online video tutorial", phrase_translation: "オンラインの動画チュートリアルに従う", example: "The professor offers a weekly tutorial for students needing extra help.", example_translation: "その教授は、追加の援助が必要な学生のために毎週個別指導を行っている。", targetMatch: "tutorial" }
+        ];
+
+        // 苦手データ、セクション完了状況の管理
+        let weakWordIds = JSON.parse(localStorage.getItem('toeic_weak_words_v2')) || [];
+        let completedSections = JSON.parse(localStorage.getItem('toeic_completed_sections_v2')) || [];
+
+        // クイズ状態管理
+        let currentQueue = [];
+        let currentIndex = 0;
+        let currentSectionId = null;
+        let isWeakOnlyMode = false;
+        let currentCorrectCount = 0;
+        let currentWrongCount = 0;
+
+        // 初期化
+        window.onload = function() {
+            renderHome();
+        };
+
+        // 指定の文字列を赤字の太字にする関数
+        function highlightWord(text, targetStr) {
+            if (!targetStr) return text;
+            // '|' で分割してエスケープ
+            const terms = targetStr.split('|').map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const regex = new RegExp(`(${terms.join('|')})`, 'gi');
+            return text.replace(regex, `<span class="text-red-500 font-extrabold">$1</span>`);
+        }
+
+        // ホーム画面のレンダリング
+        function renderHome() {
+            document.getElementById('total-words-count').innerText = wordData.length;
+            document.getElementById('total-weak-count').innerText = weakWordIds.length;
+            
+            const sectionIds = [...new Set(wordData.map(item => item.section))];
+            let masteredCount = 0;
+            const container = document.getElementById('sections-container');
+            container.innerHTML = '';
+
+            sectionIds.forEach(secId => {
+                const sectionWords = wordData.filter(w => w.section === secId);
+                const weakInSec = sectionWords.filter(w => weakWordIds.includes(w.id)).length;
+                const isCompleted = completedSections.includes(secId);
+
+                let statusBadge = '';
+                if (weakInSec > 0) {
+                    statusBadge = `<span class="text-xs font-bold bg-red-100 text-red-600 px-2.5 py-1 rounded-full"><i class="fa-solid fa-triangle-exclamation"></i> 残り苦手: ${weakInSec}問</span>`;
+                } else if (isCompleted) {
+                    statusBadge = `<span class="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full"><i class="fa-solid fa-star text-amber-400"></i> マスター済み ✨</span>`;
+                    masteredCount++;
+                } else {
+                    statusBadge = `<span class="text-xs font-bold bg-slate-100 text-slate-500 px-2.5 py-1 rounded-full">未着手</span>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-white p-5 rounded-2xl border border-slate-100 custom-shadow flex flex-col justify-between hover:border-blue-200 transition duration-150";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="font-extrabold text-slate-900 text-lg">Section ${secId}</h4>
+                            <div>${statusBadge}</div>
+                        </div>
+                        <p class="text-xs text-slate-400 font-medium mb-4">
+                            収録: No.${sectionWords[0].id} 〜 No.${sectionWords[sectionWords.length - 1].id} (${sectionWords.length}語)
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mt-auto pt-2">
+                        <button onclick="startQuiz(${secId}, false)" class="col-span-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-xl text-sm shadow-sm transition duration-150 cursor-pointer">
+                            ${isCompleted || weakInSec > 0 ? '<i class="fa-solid fa-rotate-right"></i> もう一度解く' : '<i class="fa-solid fa-play"></i> 解いてみる'}
+                        </button>
+                        <button onclick="startQuiz(${secId}, true)" ${weakInSec === 0 ? 'disabled' : ''} class="col-span-2 bg-red-50 hover:bg-red-100 disabled:opacity-40 disabled:hover:bg-red-50 text-red-600 font-bold py-2 rounded-xl text-sm border border-red-200 transition duration-150 cursor-pointer">
+                            <i class="fa-solid fa-fire"></i> 苦手のみ (${weakInSec})
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            document.getElementById('total-mastered-sections').innerText = masteredCount;
+        }
+
+        // 確実なビューの一括切り替え
+        function switchView(viewId) {
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('quiz-view').classList.add('hidden');
+            document.getElementById('result-view').classList.add('hidden');
+            document.getElementById('header-actions').classList.add('hidden');
+
+            document.getElementById(viewId).classList.remove('hidden');
+            if (viewId === 'quiz-view') {
+                document.getElementById('header-actions').classList.remove('hidden');
+            }
+        }
+
+        // クイズ開始
+        function startQuiz(sectionId, weakOnly) {
+            currentSectionId = sectionId;
+            isWeakOnlyMode = weakOnly;
+            
+            let targetWords = wordData.filter(w => w.section === sectionId);
+            if (weakOnly) {
+                targetWords = targetWords.filter(w => weakWordIds.includes(w.id));
+            }
+
+            if (targetWords.length === 0) {
+                alert("該当する問題がありません。");
+                return;
+            }
+
+            // 問題をシャッフル
+            currentQueue = [...targetWords].sort(() => Math.random() - 0.5);
+            currentIndex = 0;
+            currentCorrectCount = 0;
+            currentWrongCount = 0;
+
+            document.getElementById('quiz-title').innerText = `Section ${sectionId} ${weakOnly ? '(苦手のみ)' : ''}`;
+            
+            switchView('quiz-view');
+            showQuestion();
+        }
+
+        // 問題の表示
+        function showQuestion() {
+            const currentItem = currentQueue[currentIndex];
+            
+            // カウンター & プログレス
+            document.getElementById('quiz-counter').innerText = `${currentIndex + 1} / ${currentQueue.length} 問目`;
+            const progressPercent = (currentIndex / currentQueue.length) * 100;
+            document.getElementById('quiz-progress').style.width = `${progressPercent}%`;
+
+            // 出題フレーズ・例文に赤字ハイライトを適用
+            document.getElementById('quiz-phrase').innerHTML = highlightWord(currentItem.phrase, currentItem.targetMatch);
+            document.getElementById('quiz-example').innerHTML = highlightWord(currentItem.example, currentItem.targetMatch);
+
+            // アンサーエリアのリセット
+            document.getElementById('quiz-answer-section').classList.add('hidden');
+            document.getElementById('quiz-action-before').className = "block";
+            document.getElementById('quiz-action-after').className = "hidden";
+        }
+
+        // 答えを見る
+        function revealAnswer() {
+            const currentItem = currentQueue[currentIndex];
+
+            // 答えの文字をセット
+            document.getElementById('quiz-correct-meaning').innerText = currentItem.meaning;
+            document.getElementById('quiz-phrase-translation').innerText = currentItem.phrase_translation;
+            document.getElementById('quiz-example-translation').innerText = currentItem.example_translation;
+
+            // 画面要素切り替え
+            document.getElementById('quiz-answer-section').classList.remove('hidden');
+            document.getElementById('quiz-action-before').className = "hidden";
+            document.getElementById('quiz-action-after').className = "grid grid-cols-2 gap-4";
+        }
+
+        // 自己申告判定の処理
+        function submitJudgment(isCorrect) {
+            const currentItem = currentQueue[currentIndex];
+
+            if (isCorrect) {
+                currentCorrectCount++;
+                weakWordIds = weakWordIds.filter(id => id !== currentItem.id);
+            } else {
+                currentWrongCount++;
+                if (!weakWordIds.includes(currentItem.id)) {
+                    weakWordIds.push(currentItem.id);
+                }
+            }
+            localStorage.setItem('toeic_weak_words_v2', JSON.stringify(weakWordIds));
+
+            currentIndex++;
+            if (currentIndex < currentQueue.length) {
+                showQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        // クイズ終了
+        function finishQuiz() {
+            if (!isWeakOnlyMode) {
+                const sectionWords = wordData.filter(w => w.section === currentSectionId);
+                const hasAnyWeakLeft = sectionWords.some(w => weakWordIds.includes(w.id));
+                
+                if (!hasAnyWeakLeft && !completedSections.includes(currentSectionId)) {
+                    completedSections.push(currentSectionId);
+                    localStorage.setItem('toeic_completed_sections_v2', JSON.stringify(completedSections));
+                }
+            }
+
+            document.getElementById('result-meta').innerText = `Section ${currentSectionId} ${isWeakOnlyMode ? '(苦手のみ)' : ''}`;
+            document.getElementById('result-correct').innerText = currentCorrectCount;
+            document.getElementById('result-wrong').innerText = currentWrongCount;
+
+            switchView('result-view');
+        }
+
+        // 中断して戻る
+        function confirmExit() {
+            if (confirm("クイズを中断してホーム画面に戻りますか？現在の進捗は破棄されます。")) {
+                backToHome();
+            }
+        }
+
+        function backToHome() {
+            switchView('home-view');
+            renderHome();
+        }
+
+        // 音声再生機能（Web Speech API）
+        function speakText(isExample) {
+            // 発話中ならすべて停止してラグを防ぐ
+            window.speechSynthesis.cancel();
+
+            const currentItem = currentQueue[currentIndex];
+            // 「例文全体」なら example を、「単語のみ」なら word を読み上げる
+            const textToSpeak = isExample ? currentItem.example : currentItem.word;
+
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
+            utterance.lang = 'en-US';
+            utterance.rate = 1.0;
+
+            window.speechSynthesis.speak(utterance);
+        }
+    </script>
+</body>
+</html>
